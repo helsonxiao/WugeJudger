@@ -79,6 +79,18 @@ def run(max_cpu_time,
 
     proc = subprocess.Popen(proc_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out, err = proc.communicate()
+
+    # 记录原始输出用于调试
+    out_str = out.decode("utf-8") if out else ""
+    err_str = err.decode("utf-8") if err else ""
+
     if err:
-        raise ValueError("Error occurred while calling judger: {}".format(err))
-    return json.loads(out.decode("utf-8"))
+        raise ValueError("Error occurred while calling judger. stderr: {}, stdout: {}".format(err_str, out_str))
+
+    # 尝试解析 JSON，如果失败则提供详细错误信息
+    try:
+        return json.loads(out_str)
+    except json.JSONDecodeError as e:
+        raise ValueError("Failed to parse judger output as JSON. Error: {}, stdout: {}, log_path: {}".format(
+            str(e), out_str, log_path
+        ))
